@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .texto {
+      font-family: "Avenir Next", "Avenir", "Helvetica Neue", Arial, sans-serif;
+      color: #f0f0f0;
+      text-align: left;
+      margin: 0;
+      padding: 0;
+      text-shadow:
+        0 0 1px rgba(255, 255, 255, 0.35),
+        0 0 4px rgba(0, 180, 255, 0.35);
+    }
+
+    #detalle {
+      font-size: 55px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      line-height: 1.5;
+      white-space: normal;
+    }
+  </style>
+</head>
+<body>
+  <div id="detalle" class="texto">Cargando...</div>
+
+  <script>
+    const QUERY_URL =
+      "https://tecgisdev.tecna-ice.com/server/rest/services/HSE/TARJETASINSPECCION_T_2_DE_FORMULARIO_VIEW/MapServer/9/query" +
+      "?where=1%3D1" +
+      "&outStatistics=" + encodeURIComponent(JSON.stringify([
+        {
+          statisticType: "sum",
+          onStatisticField: "CASE WHEN Plan_Accion_Final IS NOT NULL THEN 1 ELSE 0 END",
+          outStatisticFieldName: "total_validos"
+        },
+        {
+          statisticType: "sum",
+          onStatisticField: "CASE WHEN Plan_Accion_Final = 0 THEN 1 ELSE 0 END",
+          outStatisticFieldName: "ceros"
+        }
+      ])) +
+      "&f=json";
+
+    async function cargarDatos() {
+      const detalle = document.getElementById("detalle");
+
+      try {
+        const resp = await fetch(QUERY_URL, {
+          method: "GET",
+          cache: "no-store"
+        });
+
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+        const data = await resp.json();
+        const atr = data.features?.[0]?.attributes || {};
+
+        const total = Number(atr.total_validos) || 0;
+        const ceros = Number(atr.ceros) || 0;
+
+        if (total === 0) {
+          detalle.textContent = "0 %";
+          return;
+        }
+
+        const porcentaje = Math.round((ceros / total) * 100);
+        detalle.textContent = `${porcentaje} %`;
+
+      } catch (error) {
+        detalle.textContent = "0 %";
+        console.error(error);
+      }
+    }
+
+    cargarDatos();
+  </script>
+</body>
+</html>
